@@ -7,7 +7,7 @@
 
 ## Statement of AI Usage
 
-This document provides a transparent declaration of Artificial Intelligence (AI) tool usage throughout the development of this academic project. All AI assistance was used in accordance with [University Name] academic integrity policies and guidelines for AI tool usage in student projects.
+This document provides a transparent declaration of Artificial Intelligence (AI) tool usage throughout the development of this academic project. All AI assistance was used in accordance with the university's academic integrity policies and guidelines for AI tool usage in student projects.
 
 ### ✅ Permitted AI Usage
 The following AI tools were used as **assistive technology** for specific tasks:
@@ -17,6 +17,9 @@ The following AI tools were used as **assistive technology** for specific tasks:
 | **GitHub Copilot** | Code suggestions and auto-completion for ESP32 firmware development | Low - Only for syntax suggestions and boilerplate code patterns | All AI-suggested code was reviewed, modified, and validated by team members |
 | **ChatGPT/GitHub AI Agent** | Documentation structure and README.md formatting assistance | Medium - Used for organizing content structure and markdown formatting | All content was written, edited, and verified by team members; AI only provided structural suggestions |
 | **Grammarly** | Proofreading and grammar checking for documentation | Low - Used for basic grammar and spelling corrections | All text content was originally written by team members |
+
+### 🔧 Post-Submission Maintenance
+After the course submission, **Claude Code (Anthropic)** helped clean up the repository: the PlatformIO migration, the shared ESP-NOW protocol header, button debouncing, native unit tests, CI, the LICENSE and the README rewrite. These commits carry a `Co-Authored-By: Claude` trailer, so they are easy to tell apart from the graded coursework.
 
 ### ❌ Prohibited AI Usage
 The following uses of AI were **strictly avoided** to maintain academic integrity:
@@ -68,7 +71,3 @@ This project complies with the following academic integrity standards:
 - **Email:** eminmarko2@gmail.com
 - **Repository:** https://github.com/KiboTheNeko/esp32-trainer-kit
 - **Last Updated:** January 26, 2026
-
----
-
-> **Disclaimer:** This declaration follows best practices for academic transparency regarding AI tool usage. The specific policies referenced should be updated to match your institution's actual guidelines. Consult your course instructor or academic integrity office if you have questions about permitted AI usage in your specific academic context.
