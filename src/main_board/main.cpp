@@ -6,6 +6,7 @@
    Target  : ESP32 Dev Kit V1
    ============================================================ */
 
+#include <Arduino.h>
 #include <Wire.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
@@ -13,6 +14,10 @@
 #include <Adafruit_SSD1306.h>
 #include <LiquidCrystal_I2C.h>
 #include <DHT.h>
+
+#include "config.h"
+#include "protocol.h"
+#include "trainer_logic.h"
 
 /* ===================== PIN MAP ===================== */
 #define SDA_PIN 21
@@ -41,14 +46,7 @@
 #define SCREEN_H 64
 #define DHT_TYPE DHT11
 
-/* ===================== NETWORK ===================== */
-const char* WIFI_SSID = "YOUR_SSID"; 
-const char* WIFI_PASS = "YOUR_PASS";
-const char* TCP_SERVER_IP = "192.168.1.100";
-const uint16_t TCP_SERVER_PORT = 9000;
-
-/* ESP8266 joystick MAC */
-uint8_t esp8266Mac[] = {0x30,0xC6,0xF7,0x05,0x9F,0x30};
+/* Wi-Fi, TCP server and peer MAC come from include/secrets.h (see config.h) */
 
 /* ===================== OBJECTS ===================== */
 Adafruit_SSD1306 oled(SCREEN_W, SCREEN_H, &Wire, -1);
@@ -57,14 +55,11 @@ DHT dht(DHT_PIN, DHT_TYPE);
 
 /* ===================== MENU STATE ===================== */
 int menuIndex = 0;
-bool lastU=1,lastD=1,lastR=1;
+logic::Debouncer btnU, btnD, btnR;
 
 /* ===================== BUTTON EDGE ===================== */
-bool pressed(int pin,bool &l){
-  bool s=digitalRead(pin);
-  if(!s && l){ l=0; return true; }
-  if(s) l=1;
-  return false;
+bool pressed(int pin, logic::Debouncer &d){
+  return d.update(digitalRead(pin), millis());
 }
 
 /* ===================== UTIL ===================== */
@@ -140,19 +135,19 @@ void setup(){
 
 /* ===================== LOOP ===================== */
 void loop(){
-  if(pressed(BTN_UP,lastU)){
-    menuIndex=(menuIndex-1+FC)%FC;
+  if(pressed(BTN_UP,btnU)){
+    menuIndex=logic::menuWrap(menuIndex,-1,FC);
     drawMenu();
   }
-  if(pressed(BTN_DOWN,lastD)){
-    menuIndex=(menuIndex+1)%FC;
+  if(pressed(BTN_DOWN,btnD)){
+    menuIndex=logic::menuWrap(menuIndex,+1,FC);
     drawMenu();
   }
-  if(pressed(BTN_RIGHT,lastR)){
+  if(pressed(BTN_RIGHT,btnR)){
     features[menuIndex].run();
     drawMenu();
   }
-  delay(60);
+  delay(10);
 }
 
 /* =====================================================
@@ -200,9 +195,8 @@ void featUltrasonic(){
     digitalWrite(TRIG_PIN,HIGH); delayMicroseconds(10);
     digitalWrite(TRIG_PIN,LOW);
 
-    long d=pulseIn(ECHO_PIN,HIGH,30000)/58;
-    int l=map(constrain(d,0,200),0,200,8,0);
-    shiftOutByte(l?0xFF<<(8-l):0);
+    long d=pulseIn(ECHO_PIN,HIGH,30000)/58;  // 0 = no echo
+    shiftOutByte(logic::ledBarMask(d));
 
     lcd.setCursor(0,1);
     lcd.printf("%ld cm   ",d);
@@ -243,7 +237,7 @@ void featDAC(){
   lcd.clear(); lcd.print("DAC Output");
 
   while(digitalRead(BTN_LEFT)){
-    if(pressed(BTN_RIGHT,lastR)) square=!square;
+    if(pressed(BTN_RIGHT,btnR)) square=!square;
 
     oled.clearDisplay();
     oled.setTextColor(SSD1306_WHITE);
@@ -264,12 +258,7 @@ void featDAC(){
 /* =====================================================
    FEATURE 5: ESP-NOW Joystick
    ===================================================== */
-typedef struct{
-  int x;
-  bool btn;
-} JoyData;
-
-JoyData joy={512,false};
+JoyData joy={512,0};  // layout shared with the remote via protocol.h
 
 void onRecv(const esp_now_recv_info_t* info,
             const uint8_t* data,
@@ -285,7 +274,7 @@ void featESPNow(){
   esp_now_register_recv_cb(onRecv);
 
   esp_now_peer_info_t p={};
-  memcpy(p.peer_addr,esp8266Mac,6);
+  memcpy(p.peer_addr,ESP8266_MAC,6);
   p.channel=0;
   p.encrypt=false;
   esp_now_add_peer(&p);
@@ -297,7 +286,7 @@ void featESPNow(){
   lcd.clear(); lcd.print("ESP-NOW Ctrl");
 
   while(digitalRead(BTN_LEFT)){
-    int sp=map(joy.x,0,1023,0,255);
+    int sp=logic::joyToPwm(joy.x);
     digitalWrite(IN1_PIN,joy.btn);
     digitalWrite(IN2_PIN,!joy.btn);
     ledcWrite(ENA_PIN,sp);
