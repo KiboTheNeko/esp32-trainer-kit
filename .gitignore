@@ -1,41 +1,24 @@
-# Prerequisites
-*.d
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# Arduino
+build/
 
-# Precompiled Headers
-*.gch
-*.pch
+# KiCad
+*-backups/
+*.lck
+fp-info-cache
+_autosave-*
 
-# Linker files
-*.ilk
+# Local credentials (copy include/secrets.example.h)
+include/secrets.h
 
-# Debugger Files
-*.pdb
+# Python
+__pycache__/
 
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# debug information files
-*.dwo
+# OS
+.DS_Store
+Thumbs.db

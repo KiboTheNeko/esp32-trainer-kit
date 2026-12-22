@@ -1,21 +1,20 @@
+#include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <espnow.h>
+
+#include "config.h"
+#include "protocol.h"
 
 /* ===================== PIN MAP ===================== */
 #define JOY_X_PIN   A0    // Joystick X-axis (Analog)
 #define JOY_BTN_PIN 5     // Joystick Button (Digital D1)
 
-/* ===================== CONFIG ===================== */
-// REPLACE THIS with your ESP32's MAC Address
-uint8_t esp32Mac[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}; 
+#define SEND_INTERVAL_MS 50
 
-/* ===================== DATA STRUCT ===================== */
-// This MUST match the ESP32's JoyData struct exactly
-typedef struct {
-  int x;
-  bool btn;
-} JoyData;
+/* ESP32 MAC comes from include/secrets.h (see config.h) */
+uint8_t esp32Mac[6];
 
+/* Packet layout shared with the ESP32 via include/protocol.h */
 JoyData myData;
 
 /* ===================== CALLBACKS ===================== */
@@ -28,6 +27,7 @@ void onDataSent(uint8_t *mac_addr, uint8_t sendStatus) {
 /* ===================== SETUP ===================== */
 void setup() {
   Serial.begin(115200);
+  memcpy(esp32Mac, ESP32_MAC, sizeof(esp32Mac));
   
   pinMode(JOY_BTN_PIN, INPUT_PULLUP);
 
@@ -55,6 +55,11 @@ void setup() {
 
 /* ===================== LOOP ===================== */
 void loop() {
+  // Non-blocking rate limit instead of delay()
+  static uint32_t lastSend = 0;
+  if (millis() - lastSend < SEND_INTERVAL_MS) return;
+  lastSend = millis();
+
   // Read sensor values
   myData.x = analogRead(JOY_X_PIN);       // 0 - 1024
   myData.btn = !digitalRead(JOY_BTN_PIN); // Inverted because of PULLUP
@@ -64,6 +69,4 @@ void loop() {
 
   // Debugging
   Serial.printf("X: %d | BTN: %d\n", myData.x, myData.btn);
-
-  delay(50); // Small delay to prevent flooding
 }
